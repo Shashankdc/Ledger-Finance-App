@@ -1,0 +1,52 @@
+name: ledger
+description: "Ledger — a personal finance app. Offline-first, dark, minimal."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State management
+  flutter_riverpod: ^2.6.1
+
+  # Navigation
+  go_router: ^14.8.1
+
+  # Local database (offline-first)
+  drift: ^2.22.1
+  drift_flutter: ^0.2.4
+
+  # Key-value storage for settings / prefs
+  shared_preferences: ^2.3.5
+
+  # Charts
+  fl_chart: ^0.69.2
+
+  # Models & immutability
+  freezed_annotation: ^2.4.4
+  json_annotation: ^4.9.0
+
+  # Icons & typography
+  google_fonts: ^6.2.1
+
+  # Currency & date formatting
+  intl: ^0.20.2
+  lucide_icons_flutter: ^3.1.14+2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+  # Code generation
+  build_runner: ^2.4.14
+  drift_dev: ^2.22.1
+  freezed: ^2.5.7
+  json_serializable: ^6.9.0
+
+flutter:
+  uses-material-design: true

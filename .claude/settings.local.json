@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(flutter --version)",
+      "PowerShell(flutter upgrade)",
+      "PowerShell(flutter create --project-name ledger --org com.ledger --platforms android,ios .)",
+      "PowerShell(flutter doctor)",
+      "PowerShell(flutter build web --no-tree-shake-icons)",
+      "PowerShell(flutter test)",
+      "PowerShell(flutter clean)",
+      "PowerShell(flutter build apk --debug)",
+      "PowerShell(jshell -R\"-Djava.nio.channels.spi.SelectorProvider=sun.nio.ch.WindowsSelectorProvider\" --execution local -q \"C:\\\\Users\\\\DATTAS~1\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\D--Project-Finance-App\\\\07fc8dd6-adff-4804-9cf3-90c39092dce7\\\\scratchpad\\\\selectortest.jsh\")",
+      "PowerShell(jshell -J\"-Djava.nio.channels.spi.SelectorProvider=sun.nio.ch.WindowsSelectorProvider\" --execution local -q \"C:\\\\Users\\\\DATTAS~1\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\D--Project-Finance-App\\\\07fc8dd6-adff-4804-9cf3-90c39092dce7\\\\scratchpad\\\\selectortest.jsh\")",
+      "PowerShell($sockPath = \"C:\\\\Users\\\\DATTAS~1\\\\AppData\\\\Local\\\\Temp\\\\uds_test.sock\"; Remove-Item $sockPath -ErrorAction SilentlyContinue; $ep = [System.Net.Sockets.UnixDomainSocketEndPoint]::new\\($sockPath\\); $server = [System.Net.Sockets.Socket]::new\\([System.Net.Sockets.AddressFamily]::Unix, [System.Net.Sockets.SocketType]::Stream, [System.Net.Sockets.ProtocolType]::Unspecified\\); try { $server.Bind\\($ep\\); $server.Listen\\(1\\); $client = [System.Net.Sockets.Socket]::new\\([System.Net.Sockets.AddressFamily]::Unix, [System.Net.Sockets.SocketType]::Stream, [System.Net.Sockets.ProtocolType]::Unspecified\\); $client.Connect\\($ep\\); \"UDS connect: OK\"; $client.Close\\(\\) } catch { \"UDS FAILED: $\\($_.Exception.Message\\)\" } finally { $server.Close\\(\\); Remove-Item $sockPath -ErrorAction SilentlyContinue })"
+    ]
+  }
+}
