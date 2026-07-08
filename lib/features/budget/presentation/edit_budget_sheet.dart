@@ -117,7 +117,7 @@ class _EditBudgetSheetState extends ConsumerState<_EditBudgetSheet> {
             ],
             decoration: const InputDecoration(
               labelText: 'Monthly limit',
-              prefixText: r'$ ',
+              prefixText: '₹ ',
             ),
           ),
           const SizedBox(height: AppSpacing.xl),

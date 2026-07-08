@@ -14,9 +14,19 @@ A personal finance app for iOS and Android. Dark, minimal, offline-first.
   progress bars that turn red when over budget. Tap a card to edit.
 - **Goals** — savings goals with progress bars, target dates, a detail view
   with a big progress ring, one-tap contributions, and history.
+- **SMS auto-capture (Android)** — reads bank/UPI debit-credit SMS (HDFC,
+  SBI, ICICI, Axis, Kotak, generic UPI), auto-categorizes by merchant, and
+  logs them as transactions. Enable it in Settings (gear icon on the
+  Dashboard); it backfills the last 6 months on first scan, rescans on every
+  launch, and captures live while the app is open. Duplicates are prevented
+  with a per-message dedup key. Long-press any transaction to edit or delete
+  it (e.g. to fix a category).
+- **Settings** — SMS capture toggle + manual scan, display name, and
+  "Clear all data".
 
-The app seeds itself with four months of realistic data on first launch, so
-every screen is populated out of the box.
+Amounts are formatted as INR (`₹1,23,456.78`, Indian digit grouping). The app
+starts empty — your data comes from SMS capture and manual entry, and it all
+stays on-device.
 
 ## Tech stack
 
@@ -47,7 +57,7 @@ lib/
 │   └── widgets/              # AppCard, SummaryCard, TransactionTile,
 │                             # ProgressRing, LedgerProgressBar, …
 ├── data/
-│   ├── local/                # Drift schema + first-launch seed data
+│   ├── local/                # Drift schema (v2) + migrations
 │   ├── models/               # freezed domain models
 │   ├── repositories/         # abstract contracts + Drift implementations
 │   │   └── cloud/            # Firebase sync stub (intentionally unwired)
@@ -57,6 +67,8 @@ lib/
     ├── transactions/
     ├── budget/
     ├── goals/
+    ├── sms_capture/          # SMS parser + categorizer (pure Dart) + service
+    ├── settings/             # settings sheet
     └── shell/                # bottom-tab scaffold
 ```
 
@@ -74,8 +86,10 @@ dart run build_runner build --delete-conflicting-outputs   # drift + freezed cod
 flutter run
 ```
 
-To reset to freshly-seeded data, uninstall the app (drops the SQLite file)
-and run again.
+SMS capture needs the `READ_SMS` / `RECEIVE_SMS` permissions (declared in the
+Android manifest, requested at runtime when you flip the toggle). Note that
+Google Play heavily restricts apps that request SMS permissions — this feature
+is intended for personal / sideloaded use.
 
 ## Tests
 
@@ -83,4 +97,6 @@ and run again.
 flutter test
 ```
 
-Covers currency/date formatting and the budget/goal progress math.
+Covers currency/date formatting, budget/goal progress math, and the SMS
+parser/categorizer against real-world Indian bank message formats (including
+OTP/promo/reminder rejection).

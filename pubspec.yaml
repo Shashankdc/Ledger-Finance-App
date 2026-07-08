@@ -36,6 +36,7 @@ dependencies:
   # Currency & date formatting
   intl: ^0.20.2
   lucide_icons_flutter: ^3.1.14+2
+  another_telephony: ^0.4.1
 
 dev_dependencies:
   flutter_test:

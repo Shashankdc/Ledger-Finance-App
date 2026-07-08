@@ -6,14 +6,15 @@ import 'package:ledger/data/models/goal.dart';
 
 void main() {
   group('Formatters', () {
-    test('formats minor units as USD', () {
-      expect(Formatters.money(123456), r'$1,234.56');
-      expect(Formatters.money(0), r'$0.00');
+    test('formats minor units as INR with Indian grouping', () {
+      expect(Formatters.money(123456), '₹1,234.56');
+      expect(Formatters.money(12345678), '₹1,23,456.78'); // lakh grouping
+      expect(Formatters.money(0), '₹0.00');
     });
 
     test('signs income and expenses', () {
-      expect(Formatters.signedMoney(5200, isIncome: true), r'+$52.00');
-      expect(Formatters.signedMoney(875, isIncome: false), r'-$8.75');
+      expect(Formatters.signedMoney(5200, isIncome: true), '+₹52.00');
+      expect(Formatters.signedMoney(875, isIncome: false), '-₹8.75');
     });
 
     test('labels today and yesterday', () {

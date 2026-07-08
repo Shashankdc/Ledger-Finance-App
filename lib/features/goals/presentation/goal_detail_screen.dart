@@ -224,7 +224,7 @@ class GoalDetailScreen extends ConsumerWidget {
               ],
               decoration: const InputDecoration(
                 labelText: 'Amount',
-                prefixText: r'$ ',
+                prefixText: '₹ ',
               ),
             ),
             const SizedBox(height: AppSpacing.xl),

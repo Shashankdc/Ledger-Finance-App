@@ -7,12 +7,18 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/category.dart';
+import '../../../data/models/transaction_entry.dart';
 import '../../../data/providers.dart';
 
 /// Full-screen form: amount, income/expense toggle, category grid,
 /// merchant, optional note, date.
+///
+/// Pass [existing] to edit an entry (e.g. recategorizing an SMS-imported
+/// transaction) instead of creating a new one.
 class AddTransactionScreen extends ConsumerStatefulWidget {
-  const AddTransactionScreen({super.key});
+  const AddTransactionScreen({super.key, this.existing});
+
+  final TransactionEntry? existing;
 
   @override
   ConsumerState<AddTransactionScreen> createState() =>
@@ -21,14 +27,33 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
 
 class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _amountController = TextEditingController();
-  final _merchantController = TextEditingController();
-  final _noteController = TextEditingController();
+  late final TextEditingController _amountController;
+  late final TextEditingController _merchantController;
+  late final TextEditingController _noteController;
 
-  bool _isIncome = false;
-  TxCategory _category = TxCategory.food;
-  DateTime _date = DateTime.now();
+  late bool _isIncome;
+  late TxCategory _category;
+  late DateTime _date;
   bool _saving = false;
+
+  bool get _isEditing => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    _amountController = TextEditingController(
+      text: existing == null
+          ? ''
+          : (existing.amountMinor / 100).toStringAsFixed(2),
+    );
+    _merchantController =
+        TextEditingController(text: existing?.merchant ?? '');
+    _noteController = TextEditingController(text: existing?.note ?? '');
+    _isIncome = existing?.isIncome ?? false;
+    _category = existing?.category ?? TxCategory.food;
+    _date = existing?.date ?? DateTime.now();
+  }
 
   @override
   void dispose() {
@@ -47,7 +72,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('New transaction'),
+        title: Text(_isEditing ? 'Edit transaction' : 'New transaction'),
         leading: IconButton(
           icon: const Icon(LucideIcons.x),
           onPressed: () => context.pop(),
@@ -64,7 +89,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             // Amount — the hero field.
             TextFormField(
               controller: _amountController,
-              autofocus: true,
+              autofocus: !_isEditing,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'^\d{0,7}\.?\d{0,2}')),
@@ -74,7 +99,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                 color: _isIncome ? AppColors.accent : AppColors.textPrimary,
               ),
               decoration: InputDecoration(
-                hintText: r'$0.00',
+                hintText: '₹0.00',
                 hintStyle: textTheme.displayMedium!
                     .copyWith(color: AppColors.textTertiary),
                 filled: false,
@@ -132,7 +157,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
                 labelText: _isIncome ? 'Source' : 'Merchant',
-                hintText: _isIncome ? 'e.g. Acme Corp' : 'e.g. Blue Bottle Coffee',
+                hintText: _isIncome ? 'e.g. Acme Corp' : 'e.g. Swiggy',
               ),
               validator: (value) => (value == null || value.trim().isEmpty)
                   ? 'Required'
@@ -168,7 +193,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
             FilledButton(
               onPressed: _saving ? null : _save,
-              child: Text(_isIncome ? 'Add income' : 'Add expense'),
+              child: Text(
+                _isEditing
+                    ? 'Save changes'
+                    : (_isIncome ? 'Add income' : 'Add expense'),
+              ),
             ),
           ],
         ),
@@ -256,15 +285,27 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
     final amountMinor = (double.parse(_amountController.text) * 100).round();
     final note = _noteController.text.trim();
+    final repo = ref.read(transactionRepositoryProvider);
 
-    await ref.read(transactionRepositoryProvider).add(
-          merchant: _merchantController.text.trim(),
-          category: _category,
-          amountMinor: amountMinor,
-          isIncome: _isIncome,
-          date: _date,
-          note: note.isEmpty ? null : note,
-        );
+    if (_isEditing) {
+      await repo.update(widget.existing!.copyWith(
+        merchant: _merchantController.text.trim(),
+        category: _category,
+        amountMinor: amountMinor,
+        isIncome: _isIncome,
+        date: _date,
+        note: note.isEmpty ? null : note,
+      ));
+    } else {
+      await repo.add(
+        merchant: _merchantController.text.trim(),
+        category: _category,
+        amountMinor: amountMinor,
+        isIncome: _isIncome,
+        date: _date,
+        note: note.isEmpty ? null : note,
+      );
+    }
 
     if (mounted) context.pop();
   }
