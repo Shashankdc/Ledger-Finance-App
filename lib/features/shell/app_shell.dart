@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../sms_capture/providers/sms_capture_providers.dart';
 
 /// Persistent scaffold around the four tab branches.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Kick off the SMS catch-up scan + live listener when capture is on.
+    // Watching (not reading) keeps it alive and re-runs it on re-enable.
+    ref.watch(smsCaptureBootstrapProvider);
+
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: Container(

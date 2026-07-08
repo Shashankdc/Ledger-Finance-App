@@ -2,7 +2,6 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../models/category.dart';
-import 'seed_data.dart';
 
 part 'database.g.dart';
 
@@ -21,6 +20,10 @@ class Transactions extends Table {
   IntColumn get amountMinor => integer()();
   BoolColumn get isIncome => boolean().withDefault(const Constant(false))();
   DateTimeColumn get date => dateTime()();
+
+  /// Dedup key for SMS-imported transactions (hash of sender+body+timestamp).
+  /// Null for manually entered ones.
+  TextColumn get smsRef => text().nullable().unique()();
 }
 
 /// One monthly limit per category.
@@ -61,18 +64,32 @@ class LedgerDatabase extends _$LedgerDatabase {
   LedgerDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
-          // First launch: populate with a few months of realistic data so
-          // the app never looks empty.
-          await seedDatabase(this);
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            // v2: SMS auto-capture dedup key.
+            await m.addColumn(transactions, transactions.smsRef);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
+
+  /// Wipes every table — used by "Clear all data" in settings (e.g. to drop
+  /// the demo data that pre-v2 installs were seeded with).
+  Future<void> clearAllData() {
+    return transaction(() async {
+      await delete(goalContributions).go();
+      await delete(goals).go();
+      await delete(budgets).go();
+      await delete(transactions).go();
+    });
+  }
 }

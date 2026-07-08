@@ -12,6 +12,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/summary_card.dart';
 import '../../../core/widgets/transaction_tile.dart';
+import '../../settings/presentation/settings_sheet.dart';
 import '../providers/dashboard_providers.dart';
 import 'widgets/category_donut.dart';
 import 'widgets/spending_bar_chart.dart';
@@ -42,17 +43,25 @@ class DashboardScreen extends ConsumerWidget {
             AppSpacing.xxxl,
           ),
           children: [
-            // -- Greeting + balance hero --------------------------------
-            // Tap the greeting to set your name (persisted in prefs).
-            GestureDetector(
-              onTap: () => _editName(context, ref, userName),
-              child: Text(
-                _greeting(userName),
-                style: textTheme.bodyMedium!
-                    .copyWith(color: AppColors.textSecondary),
-              ),
+            // -- Greeting + settings + balance hero -----------------------
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _greeting(userName),
+                    style: textTheme.bodyMedium!
+                        .copyWith(color: AppColors.textSecondary),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Settings',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(LucideIcons.settings,
+                      size: 20, color: AppColors.textSecondary),
+                  onPressed: () => showSettingsSheet(context),
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.xs),
             Text('Total balance', style: textTheme.titleSmall),
             const SizedBox(height: AppSpacing.xs),
             Text(
@@ -149,40 +158,6 @@ class DashboardScreen extends ConsumerWidget {
       _ => 'Good evening',
     };
     return userName.isEmpty ? '$salutation 👋' : '$salutation, $userName 👋';
-  }
-
-  Future<void> _editName(
-    BuildContext context,
-    WidgetRef ref,
-    String current,
-  ) async {
-    final controller = TextEditingController(text: current);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Your name'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'e.g. Alex'),
-          onSubmitted: (value) => Navigator.pop(dialogContext, value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    if (name != null) {
-      await ref.read(userNameProvider.notifier).setName(name);
-    }
   }
 }
 

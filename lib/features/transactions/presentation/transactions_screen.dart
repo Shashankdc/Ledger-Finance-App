@@ -71,7 +71,7 @@ class TransactionsScreen extends ConsumerWidget {
                             TransactionTile(
                               entry: entry,
                               onLongPress: () =>
-                                  _confirmDelete(context, ref, entry),
+                                  _showActions(context, ref, entry),
                             ),
                         ],
                       );
@@ -95,6 +95,50 @@ class TransactionsScreen extends ConsumerWidget {
       for (final day in groups.keys)
         (day: day, entries: groups[day]!),
     ];
+  }
+
+  /// Long-press menu: edit (recategorize SMS imports, fix typos) or delete.
+  Future<void> _showActions(
+    BuildContext context,
+    WidgetRef ref,
+    TransactionEntry entry,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(LucideIcons.pencil, size: 20),
+              title: const Text('Edit'),
+              subtitle: Text(
+                entry.merchant,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.push(Routes.editTransaction, extra: entry);
+              },
+            ),
+            ListTile(
+              leading: const Icon(LucideIcons.trash2,
+                  size: 20, color: AppColors.expense),
+              title: const Text(
+                'Delete',
+                style: TextStyle(color: AppColors.expense),
+              ),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _confirmDelete(context, ref, entry);
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _confirmDelete(

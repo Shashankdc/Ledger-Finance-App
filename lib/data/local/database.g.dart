@@ -58,9 +58,16 @@ class $TransactionsTable extends Transactions
   late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
       'date', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _smsRefMeta = const VerificationMeta('smsRef');
+  @override
+  late final GeneratedColumn<String> smsRef = GeneratedColumn<String>(
+      'sms_ref', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, merchant, note, category, amountMinor, isIncome, date];
+      [id, merchant, note, category, amountMinor, isIncome, date, smsRef];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -102,6 +109,10 @@ class $TransactionsTable extends Transactions
     } else if (isInserting) {
       context.missing(_dateMeta);
     }
+    if (data.containsKey('sms_ref')) {
+      context.handle(_smsRefMeta,
+          smsRef.isAcceptableOrUnknown(data['sms_ref']!, _smsRefMeta));
+    }
     return context;
   }
 
@@ -126,6 +137,8 @@ class $TransactionsTable extends Transactions
           .read(DriftSqlType.bool, data['${effectivePrefix}is_income'])!,
       date: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}date'])!,
+      smsRef: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}sms_ref']),
     );
   }
 
@@ -146,6 +159,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final int amountMinor;
   final bool isIncome;
   final DateTime date;
+
+  /// Dedup key for SMS-imported transactions (hash of sender+body+timestamp).
+  /// Null for manually entered ones.
+  final String? smsRef;
   const TransactionRow(
       {required this.id,
       required this.merchant,
@@ -153,7 +170,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       required this.category,
       required this.amountMinor,
       required this.isIncome,
-      required this.date});
+      required this.date,
+      this.smsRef});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -169,6 +187,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     map['amount_minor'] = Variable<int>(amountMinor);
     map['is_income'] = Variable<bool>(isIncome);
     map['date'] = Variable<DateTime>(date);
+    if (!nullToAbsent || smsRef != null) {
+      map['sms_ref'] = Variable<String>(smsRef);
+    }
     return map;
   }
 
@@ -181,6 +202,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       amountMinor: Value(amountMinor),
       isIncome: Value(isIncome),
       date: Value(date),
+      smsRef:
+          smsRef == null && nullToAbsent ? const Value.absent() : Value(smsRef),
     );
   }
 
@@ -196,6 +219,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       amountMinor: serializer.fromJson<int>(json['amountMinor']),
       isIncome: serializer.fromJson<bool>(json['isIncome']),
       date: serializer.fromJson<DateTime>(json['date']),
+      smsRef: serializer.fromJson<String?>(json['smsRef']),
     );
   }
   @override
@@ -210,6 +234,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'amountMinor': serializer.toJson<int>(amountMinor),
       'isIncome': serializer.toJson<bool>(isIncome),
       'date': serializer.toJson<DateTime>(date),
+      'smsRef': serializer.toJson<String?>(smsRef),
     };
   }
 
@@ -220,7 +245,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           TxCategory? category,
           int? amountMinor,
           bool? isIncome,
-          DateTime? date}) =>
+          DateTime? date,
+          Value<String?> smsRef = const Value.absent()}) =>
       TransactionRow(
         id: id ?? this.id,
         merchant: merchant ?? this.merchant,
@@ -229,6 +255,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         amountMinor: amountMinor ?? this.amountMinor,
         isIncome: isIncome ?? this.isIncome,
         date: date ?? this.date,
+        smsRef: smsRef.present ? smsRef.value : this.smsRef,
       );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
     return TransactionRow(
@@ -240,6 +267,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           data.amountMinor.present ? data.amountMinor.value : this.amountMinor,
       isIncome: data.isIncome.present ? data.isIncome.value : this.isIncome,
       date: data.date.present ? data.date.value : this.date,
+      smsRef: data.smsRef.present ? data.smsRef.value : this.smsRef,
     );
   }
 
@@ -252,14 +280,15 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('category: $category, ')
           ..write('amountMinor: $amountMinor, ')
           ..write('isIncome: $isIncome, ')
-          ..write('date: $date')
+          ..write('date: $date, ')
+          ..write('smsRef: $smsRef')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, merchant, note, category, amountMinor, isIncome, date);
+  int get hashCode => Object.hash(
+      id, merchant, note, category, amountMinor, isIncome, date, smsRef);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -270,7 +299,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.category == this.category &&
           other.amountMinor == this.amountMinor &&
           other.isIncome == this.isIncome &&
-          other.date == this.date);
+          other.date == this.date &&
+          other.smsRef == this.smsRef);
 }
 
 class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
@@ -281,6 +311,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<int> amountMinor;
   final Value<bool> isIncome;
   final Value<DateTime> date;
+  final Value<String?> smsRef;
   const TransactionsCompanion({
     this.id = const Value.absent(),
     this.merchant = const Value.absent(),
@@ -289,6 +320,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.amountMinor = const Value.absent(),
     this.isIncome = const Value.absent(),
     this.date = const Value.absent(),
+    this.smsRef = const Value.absent(),
   });
   TransactionsCompanion.insert({
     this.id = const Value.absent(),
@@ -298,6 +330,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     required int amountMinor,
     this.isIncome = const Value.absent(),
     required DateTime date,
+    this.smsRef = const Value.absent(),
   })  : merchant = Value(merchant),
         category = Value(category),
         amountMinor = Value(amountMinor),
@@ -310,6 +343,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<int>? amountMinor,
     Expression<bool>? isIncome,
     Expression<DateTime>? date,
+    Expression<String>? smsRef,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -319,6 +353,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (amountMinor != null) 'amount_minor': amountMinor,
       if (isIncome != null) 'is_income': isIncome,
       if (date != null) 'date': date,
+      if (smsRef != null) 'sms_ref': smsRef,
     });
   }
 
@@ -329,7 +364,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       Value<TxCategory>? category,
       Value<int>? amountMinor,
       Value<bool>? isIncome,
-      Value<DateTime>? date}) {
+      Value<DateTime>? date,
+      Value<String?>? smsRef}) {
     return TransactionsCompanion(
       id: id ?? this.id,
       merchant: merchant ?? this.merchant,
@@ -338,6 +374,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       amountMinor: amountMinor ?? this.amountMinor,
       isIncome: isIncome ?? this.isIncome,
       date: date ?? this.date,
+      smsRef: smsRef ?? this.smsRef,
     );
   }
 
@@ -366,6 +403,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (date.present) {
       map['date'] = Variable<DateTime>(date.value);
     }
+    if (smsRef.present) {
+      map['sms_ref'] = Variable<String>(smsRef.value);
+    }
     return map;
   }
 
@@ -378,7 +418,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('category: $category, ')
           ..write('amountMinor: $amountMinor, ')
           ..write('isIncome: $isIncome, ')
-          ..write('date: $date')
+          ..write('date: $date, ')
+          ..write('smsRef: $smsRef')
           ..write(')'))
         .toString();
   }
@@ -1215,6 +1256,7 @@ typedef $$TransactionsTableCreateCompanionBuilder = TransactionsCompanion
   required int amountMinor,
   Value<bool> isIncome,
   required DateTime date,
+  Value<String?> smsRef,
 });
 typedef $$TransactionsTableUpdateCompanionBuilder = TransactionsCompanion
     Function({
@@ -1225,6 +1267,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder = TransactionsCompanion
   Value<int> amountMinor,
   Value<bool> isIncome,
   Value<DateTime> date,
+  Value<String?> smsRef,
 });
 
 class $$TransactionsTableFilterComposer
@@ -1258,6 +1301,9 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<DateTime> get date => $composableBuilder(
       column: $table.date, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get smsRef => $composableBuilder(
+      column: $table.smsRef, builder: (column) => ColumnFilters(column));
 }
 
 class $$TransactionsTableOrderingComposer
@@ -1289,6 +1335,9 @@ class $$TransactionsTableOrderingComposer
 
   ColumnOrderings<DateTime> get date => $composableBuilder(
       column: $table.date, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get smsRef => $composableBuilder(
+      column: $table.smsRef, builder: (column) => ColumnOrderings(column));
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -1320,6 +1369,9 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get smsRef =>
+      $composableBuilder(column: $table.smsRef, builder: (column) => column);
 }
 
 class $$TransactionsTableTableManager extends RootTableManager<
@@ -1355,6 +1407,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             Value<int> amountMinor = const Value.absent(),
             Value<bool> isIncome = const Value.absent(),
             Value<DateTime> date = const Value.absent(),
+            Value<String?> smsRef = const Value.absent(),
           }) =>
               TransactionsCompanion(
             id: id,
@@ -1364,6 +1417,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             amountMinor: amountMinor,
             isIncome: isIncome,
             date: date,
+            smsRef: smsRef,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -1373,6 +1427,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             required int amountMinor,
             Value<bool> isIncome = const Value.absent(),
             required DateTime date,
+            Value<String?> smsRef = const Value.absent(),
           }) =>
               TransactionsCompanion.insert(
             id: id,
@@ -1382,6 +1437,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             amountMinor: amountMinor,
             isIncome: isIncome,
             date: date,
+            smsRef: smsRef,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

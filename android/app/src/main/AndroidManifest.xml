@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- SMS auto-capture: reading past bank/UPI messages and receiving new
+         ones while the app is open. Requested at runtime from Settings. -->
+    <uses-permission android:name="android.permission.READ_SMS"/>
+    <uses-permission android:name="android.permission.RECEIVE_SMS"/>
+
     <application
-        android:label="ledger"
+        android:label="Ledger"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -6,6 +6,7 @@ import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/goals/presentation/goal_detail_screen.dart';
 import '../../features/goals/presentation/goals_screen.dart';
 import '../../features/shell/app_shell.dart';
+import '../../data/models/transaction_entry.dart';
 import '../../features/transactions/presentation/add_transaction_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 
@@ -14,6 +15,7 @@ abstract final class Routes {
   static const dashboard = '/dashboard';
   static const transactions = '/transactions';
   static const addTransaction = '/transactions/add';
+  static const editTransaction = '/transactions/edit';
   static const budget = '/budget';
   static const goals = '/goals';
 
@@ -49,6 +51,16 @@ final appRouter = GoRouter(
                 pageBuilder: (context, state) => const MaterialPage(
                   fullscreenDialog: true,
                   child: AddTransactionScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'edit',
+                parentNavigatorKey: _rootNavigatorKey,
+                pageBuilder: (context, state) => MaterialPage(
+                  fullscreenDialog: true,
+                  child: AddTransactionScreen(
+                    existing: state.extra as TransactionEntry?,
+                  ),
                 ),
               ),
             ],

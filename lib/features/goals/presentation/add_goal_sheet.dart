@@ -76,7 +76,7 @@ class _AddGoalSheetState extends ConsumerState<_AddGoalSheet> {
               ],
               decoration: const InputDecoration(
                 labelText: 'Target amount',
-                prefixText: r'$ ',
+                prefixText: '₹ ',
               ),
               validator: (value) {
                 final parsed = double.tryParse(value ?? '');

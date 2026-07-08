@@ -13,14 +13,21 @@ abstract interface class TransactionRepository {
   /// Transactions within [from, to) — used for monthly summaries.
   Stream<List<TransactionEntry>> watchRange(DateTime from, DateTime to);
 
-  Future<void> add({
+  /// Inserts one entry. When [smsRef] is set (SMS auto-capture) the insert
+  /// silently no-ops if that ref was already imported. Returns true if a
+  /// row was actually inserted.
+  Future<bool> add({
     required String merchant,
     required TxCategory category,
     required int amountMinor,
     required bool isIncome,
     required DateTime date,
     String? note,
+    String? smsRef,
   });
+
+  /// Rewrites the editable fields of an existing entry (keeps its smsRef).
+  Future<void> update(TransactionEntry entry);
 
   Future<void> delete(int id);
 }
@@ -46,22 +53,51 @@ class DriftTransactionRepository implements TransactionRepository {
   }
 
   @override
-  Future<void> add({
+  Future<bool> add({
     required String merchant,
     required TxCategory category,
     required int amountMinor,
     required bool isIncome,
     required DateTime date,
     String? note,
-  }) {
-    return _db.into(_db.transactions).insert(TransactionsCompanion.insert(
-          merchant: merchant,
-          category: category,
-          amountMinor: amountMinor,
-          isIncome: Value(isIncome),
-          date: date,
-          note: Value(note),
-        ));
+    String? smsRef,
+  }) async {
+    if (smsRef != null) {
+      final existing = await (_db.select(_db.transactions)
+            ..where((t) => t.smsRef.equals(smsRef))
+            ..limit(1))
+          .getSingleOrNull();
+      if (existing != null) return false;
+    }
+    await _db.into(_db.transactions).insert(
+          TransactionsCompanion.insert(
+            merchant: merchant,
+            category: category,
+            amountMinor: amountMinor,
+            isIncome: Value(isIncome),
+            date: date,
+            note: Value(note),
+            smsRef: Value(smsRef),
+          ),
+          // Belt and braces: the unique smsRef column makes a racing
+          // duplicate import a no-op instead of a crash.
+          mode: InsertMode.insertOrIgnore,
+        );
+    return true;
+  }
+
+  @override
+  Future<void> update(TransactionEntry entry) {
+    return (_db.update(_db.transactions)
+          ..where((t) => t.id.equals(entry.id)))
+        .write(TransactionsCompanion(
+      merchant: Value(entry.merchant),
+      category: Value(entry.category),
+      amountMinor: Value(entry.amountMinor),
+      isIncome: Value(entry.isIncome),
+      date: Value(entry.date),
+      note: Value(entry.note),
+    ));
   }
 
   @override
