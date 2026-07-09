@@ -38,6 +38,13 @@ dependencies:
   lucide_icons_flutter: ^3.1.14+2
   another_telephony: ^0.4.1
 
+# The published another_telephony pins Kotlin Gradle Plugin 1.9.x, which
+# crashes under Gradle 9 / AGP 9. Vendored with a modernized build file;
+# drop this override once upstream ships a compatible release.
+dependency_overrides:
+  another_telephony:
+    path: third_party/another_telephony
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

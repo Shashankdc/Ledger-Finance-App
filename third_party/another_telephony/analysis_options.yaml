@@ -1,0 +1,4 @@
+# Vendored third-party code (another_telephony 0.4.1) — kept byte-identical
+# to upstream where possible, so lint rules are disabled here.
+linter:
+  rules: []
